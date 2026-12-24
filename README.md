@@ -84,7 +84,15 @@ A score of 0 means none of those cases produced an out-of-bounds length. A score
 On this probe, Strict mode improved on IEEE by 50 points, from 50 to 0, because it rejected division by zero before the result could be used as a length. Mazie identity mode kept `64 / 0` in bounds by returning 64, but `65 / 0` and `128 / 0` were out of bounds because those numerators are larger than the buffer.
 
 ### What this testing can and cannot show
-
 This example can show whether a mode rejects division by zero, and whether an accepted result would be an out-of-bounds slice length on the 64-byte buffer.
 
-It does not prove memory safety, and it does not measure memory corruption. The runtime is safe Rust and does not index memory itself. In safe Rust, an out-of-bounds slice panics. An in-bounds length can still be a meaningless record count, such as treating `64 / 0 = 64` as a count of zero-byte records. Whether a returned value is safe to use as a size or index remains the caller's job.
+It does not prove memory safety, and it does not measure memory corruption. The runtime is safe Rust and does not index memory itself. In safe Rust, an out-of-bounds slice panics. An in-bounds length can still be a meaningless record count, such as treating 64 / 0 = 64 as a count of zero-byte records. Whether a returned value is safe to use as a size or index remains the caller's job.
+
+### Where Strict mode is useful
+Most servers do not already run a strict floating-point mode like this one. Ordinary floating-point division follows IEEE-754, so dividing a nonzero number by zero gives infinity, and 0 / 0 gives NaN, instead of returning an error. Integer division by zero is different: in Rust it panics, and in C it is undefined behavior. That is not a server-wide strict floating-point mode.
+
+Strict mode is a check inside this runtime. It returns DivisionByZero when the divisor is zero, and it rejects NaN and infinity in the inputs or the result. On the 64-byte buffer probe, that kept it from producing an out-of-bounds length, and it scored 0.
+
+It applies only when the program calls this library's add and div methods. It does not change a server's built-in arithmetic, and it does not check buffer bounds by itself.
+
+Mazie identity mode is a different policy. It returns the numerator when the divisor is zero, rather than rejecting the division. That can be useful when the goal is to preserve the numerator, but on this probe it was less protective than Strict mode, because the preserved numerator can be larger than the buffer.
