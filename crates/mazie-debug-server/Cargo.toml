@@ -1,0 +1,9 @@
+[package]
+name = "mazie-debug-server"
+version = "0.1.0"
+edition = "2021"
+description = "Local HTTP server for inspecting Mazie Math Runtime Mode traces"
+license = "MIT"
+
+[dependencies]
+mazie-debug = { path = "../mazie-debug" }
